@@ -1,9 +1,9 @@
-﻿# HealthData_Manager
+# HealthData_Manager
 # Database Design Review and Amendment Register
 
 **Document:** Database Design Review and Amendment Register
 **Project:** HealthData_Manager
-**Document Version:** 1.0
+**Document Version:** 1.2
 **Status:** Draft for Review and Approval
 **Phase:** Phase 4 - Database Development and Management
 **Platform:** Django and PostgreSQL
@@ -226,15 +226,52 @@ Design approved. Membership model implementation remains pending.
 
 #### DBA-008: Patient Identity and Cross-Organisation Sharing
 
-**Review Status:** Pending Review
+**Review Status:** Partially Approved
 
 **Review Subject:**
 
-Organisation-specific patient records, patient identifiers,
-duplicate detection, manual duplicate review and controlled
-cross-organisation sharing.
+Patient identity, patient information and field specifications, patient database entities, duplicate detection and review, and controlled cross-organisation patient information sharing.
 
 **Implementation Status:** Not implemented.
+
+**Approval Decision:** Partially Approved.
+
+**Approved Design Architecture:**
+
+Each healthcare organisation shall maintain its own patient records within the shared HealthData_Manager platform. Every patient record shall have a unique system-generated UUID and an organisation-specific patient number. Each patient record shall have an explicit owning organisation. Cross-organisation access shall require explicit authorisation and shall be appropriately scoped, controlled and audited. Potential duplicate patient records shall be flagged for human review. Automatic merging is prohibited.
+
+**Approved Design Components:**
+
+The following patient design components have received formal approval within their stated scopes:
+
+1. Patient identity architecture and Patient entity design (Section 4.2.1).
+2. PatientContact entity design (Section 4.2.2).
+3. PatientAddress entity design (Section 4.2.3).
+4. PatientDuplicateReview supporting entity design within Section 4.2.4. This approval does not constitute approval of the complete duplicate-detection entity group.
+5. PatientSharingRequestHistory supporting entity design within Section 4.2.5. This approval does not constitute approval of the complete PatientSharingRequest design.
+6. PatientSharingAccess entity design (Section 4.2.6).
+7. PatientSharingAccessHistory entity design (Section 4.2.7).
+8. Preliminary Entity Relationships (Section 4.3).
+9. Database Integrity Requirements (Section 4.4).
+10. Design Decisions and Approved Resolutions (Section 4.5).
+
+Each approval applies only to its documented scope. Approval of a supporting history entity does not automatically approve its associated parent entity or the complete functional workflow.
+
+**Outstanding Design Review and Approval Items:**
+
+1. Complete review and formal approval of Deliverable 1.1: Patient Module Functional Specification.
+2. Complete review and formal approval of Deliverable 1.2: Patient Information and Field Specification.
+3. Complete review and formal approval of the remaining proposed patient database entities, including:
+   - PatientDuplicateCandidate.
+   - PatientDuplicateDetectionEvent.
+   - PatientDuplicateDetectionEvidence.
+   - PatientSharingRequest.
+4. Reconciliation of the approved supporting entity designs with their respective parent entities, attributes, relationships, lifecycle rules and integrity requirements.
+5. Final review and formal approval of Deliverable 1.3: Preliminary Patient Database Entity Design as a complete deliverable.
+
+**Implementation and Migration Restriction:**
+
+Patient database model implementation and initial migration activities remain unauthorised. They must not begin until the outstanding design reviews have been completed, the complete patient database design has been formally approved, and the initial migration plan has received separate approval.
 
 ---
 
@@ -394,7 +431,7 @@ and database verification stages.
 | DBA-005 | Approved |
 | DBA-006 | Approved |
 | DBA-007 | Approved |
-| DBA-008 | Pending Review |
+| DBA-008 | Partially Approved |
 | DBA-009 | Pending Review |
 | DBA-010 | Pending Review |
 | DBA-011 | Pending Review |
@@ -410,6 +447,8 @@ and database verification stages.
 | Version | Description | Status |
 |---|---|---|
 | 1.0 | Initial creation of the database design review and amendment register. | Draft for Review and Approval |
+| 1.1 | Reconciled DBA-008 to reflect formally approved patient design components, limited approval scopes, outstanding design reviews and implementation restrictions. | Draft for Review and Approval |
+| 1.2 | Updated DBA-008 to include the formally approved PatientSharingAccess entity design (Section 4.2.6), reconciled approved components and outstanding review items, and retained partial approval and implementation restrictions. | Draft for Review and Approval |
 
 ## 9. Conclusion
 

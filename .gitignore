@@ -4,3 +4,21 @@ __pycache__/
 *.py[cod]
 db.sqlite3
 media/
+
+# IDE and editor configuration
+.idea/
+
+# Temporary archives and evidence packages
+*.zip
+
+# Temporary text extracts
+*_extracted.txt
+*_extract.txt
+
+# Documentation backup files
+documentation/*.backup*
+documentation/*.before-*
+documentation/*_before_*.md
+documentation/*_backup*
+documentation/*-backup-*
+documentation/*.before_*

@@ -1,0 +1,289 @@
+# 3. Deliverable 1.2: Patient Information and Field Specification
+
+## 3.1 Patient Information Requirements
+
+The Patient entity shall contain the minimum information necessary to identify and manage a patient within the owning healthcare organisation.
+
+The design shall follow data minimisation principles. Not every proposed field shall necessarily contain a patient-provided value, and optional information shall not become a registration barrier.
+
+The Patient entity shall preserve patient identity, organisation ownership, registration information, relevant demographic information, lifecycle status and record timestamps.
+
+Patient information shall be recorded in a manner that preserves the distinction between verified, unverified, unknown, estimated and uncollected information, as applicable.
+
+Patient contact information shall be maintained through the separate PatientContact entity, which supports multiple contact records for an individual patient.
+
+All patient information shall remain subject to the approved organisation ownership, access control, information-sharing, privacy and audit requirements.
+
+## 3.2 Proposed Patient Fields
+
+The following table identifies the proposed fields associated with the Patient entity and their requirements.
+
+| Field | Description | Proposed Requirement |
+|---|---|---|
+| `id` | System-generated UUID serving as the primary patient identifier. | Mandatory |
+| `patient_number` | Organisation-specific patient identification number. | Mandatory; non-empty and unique within the owning organisation |
+| `first_name` | Patient's first name. | Optional at database level |
+| `first_name_status` | Verification and information status of the first name. | Mandatory; controlled values |
+| `middle_name` | Patient's middle name. | Optional at database level |
+| `middle_name_status` | Verification and information status of the middle name. | Mandatory; controlled values |
+| `last_name` | Patient's surname. | Optional at database level |
+| `last_name_status` | Verification and information status of the last name. | Mandatory; controlled values |
+| `date_of_birth` | Patient's recorded date of birth. | Optional |
+| `date_of_birth_accuracy` | Accuracy classification of the recorded date of birth. | Mandatory when date of birth is recorded |
+| `date_of_birth_source` | Source of the recorded date of birth. | Required where the date of birth is estimated |
+| `estimated_age` | Numerical age estimate where date of birth is unavailable. | Optional; subject to approved integrity requirements |
+| `estimated_age_reference_date` | Date on which the estimated age was reported or assessed. | Mandatory whenever estimated age is recorded |
+| `estimated_age_source` | Source of the estimated-age information. | Mandatory whenever estimated age is recorded |
+| `sex` | Patient sex information based on the approved controlled data standard. | Optional; required when status is RECORDED |
+| `sex_information_status` | Status indicating whether sex information was recorded, is unknown or was not collected. | Mandatory; controlled values |
+| `organisation_id` | Reference to the healthcare organisation that owns the patient record. | Mandatory |
+| `registration_facility_id` | Reference to the facility where the patient was registered. | Conditional, subject to approved registration rules |
+| `registration_date` | Date the patient was registered. | Mandatory |
+| `status` | Current patient record lifecycle status. | Mandatory; approved controlled values |
+| `created_at` | Date and time the patient record was created. | Mandatory |
+| `updated_at` | Date and time the patient record was last modified. | Mandatory |
+
+**Related Patient Information:**
+
+Phone numbers and email addresses shall be maintained through the separate `PatientContact` entity rather than as direct Patient fields. This arrangement supports multiple contact records, contact-type classification, primary-contact designation, verification status and information-source tracking.
+
+Patient address information shall be maintained through the separate `PatientAddress` entity in accordance with its approved specification.
+
+## 3.3 Field Design Rules
+
+### 3.3.1 Patient ID
+
+1. The `id` field shall be generated automatically by the system.
+2. It shall use the UUID format.
+3. It shall serve as the primary system identifier for the patient record.
+4. It shall be unique across the system.
+5. Patient identification shall not depend on the patient's name, phone number, email address or other personal information.
+
+### 3.3.2 Patient Number
+
+1. Every patient record shall have a patient number assigned by its owning healthcare organisation.
+2. The patient number shall be a mandatory field for every patient record.
+3. A patient number shall be unique within its owning organisation.
+4. Different healthcare organisations may independently assign the same patient number without creating a system-wide conflict.
+5. The patient number may follow an organisation-specific numbering convention.
+6. The patient number shall not be treated as a globally unique system identifier.
+7. The combination of `organisation_id` and `patient_number` shall determine the organisation-specific uniqueness of the patient number.
+8. A patient number shall not be an empty value or consist entirely of whitespace.
+9. The applicable organisation-specific numbering convention shall define whether leading and trailing whitespace is permitted and, where applicable, how it shall be handled during patient-number validation, storage and duplicate checking. The system shall apply the defined rule consistently and shall not silently remove or alter whitespace where doing so would change the assigned patient number.
+10. The applicable organisation-specific numbering convention shall define the permitted characters and format of patient numbers.
+11. Leading zeros shall be preserved where they form part of the patient number under the applicable numbering convention.
+12. The applicable numbering convention shall define whether patient-number comparisons are case-sensitive. Validation and duplicate checking shall apply that rule consistently.
+13. The applicable numbering convention shall define any minimum or maximum patient-number length requirements. No universal length limit shall be imposed by this specification.
+14. Duplicate checking shall be performed within the owning organisation and shall follow the applicable patient-number comparison rules. The combination of organisation_id and patient_number shall continue to determine organisation-specific uniqueness.
+15. The system shall not silently modify a patient number in a way that changes its assigned identity. Any permitted normalisation or transformation shall follow an explicitly defined and documented rule.
+
+### 3.3.3 Patient Names
+
+1. First name, middle name and last name shall be optional at database level.
+2. Organisations may establish appropriate patient registration rules based on their operational requirements.
+3. The system shall support patient registration where one or more name components are unavailable or incomplete.
+4. Each patient name component shall have its own mandatory information and verification status.
+5. The system shall maintain the distinction between a name that has been verified, a name that has been provided but remains unverified, a name that is unknown, and a name that was not collected.
+
+The following controlled values shall apply independently to the first-name, middle-name and last-name status fields:
+
+| Status | Description |
+|---|---|
+| `VERIFIED` | The name component has been provided and verified. |
+| `UNVERIFIED` | The name component has been provided but has not yet been verified. |
+| `UNKNOWN` | The name was requested, but the patient or informant does not know it or cannot provide it. |
+| `NOT_COLLECTED` | The name information was not requested or collected during registration. |
+
+The following integrity requirements shall apply:
+
+6. Every patient record shall have a valid status for each of the three name components, regardless of whether a name value is provided.
+7. Where a name value is populated, its corresponding status shall be either `VERIFIED` or `UNVERIFIED`.
+8. Where a name status is `UNKNOWN` or `NOT_COLLECTED`, the corresponding name field shall remain empty.
+9. The system shall preserve the distinction between `UNKNOWN` and `NOT_COLLECTED`.
+10. Users shall not be required to invent, assume or supply unverified names merely to complete patient registration.
+11. Changes to patient names and their associated verification statuses shall preserve an appropriate audit history.
+
+### 3.3.4 Date of Birth and Estimated Age
+
+The system shall support the recording of a patient's date of birth where the information is available, while preserving the accuracy and source of the information.
+
+**A. Date of Birth**
+
+1. The `date_of_birth` field shall be optional.
+2. A date of birth shall only be recorded where information has been provided.
+3. The system shall maintain a separate `date_of_birth_accuracy` field to identify the accuracy classification of the recorded date.
+4. The approved accuracy values shall be:
+
+   - `VERIFIED`: The date of birth has been verified.
+   - `REPORTED_UNVERIFIED`: The date of birth has been reported but has not been verified.
+   - `ESTIMATED`: The recorded date of birth is an estimate.
+
+5. Where `date_of_birth` is populated, `date_of_birth_accuracy` must also be populated.
+6. Where `date_of_birth_accuracy` is populated, `date_of_birth` must also be populated.
+7. Where the accuracy status is `ESTIMATED`, an appropriate information source must be recorded in `date_of_birth_source`.
+8. The system shall preserve the distinction between verified, reported but unverified, and estimated dates of birth.
+9. An estimated date of birth shall never be represented as verified.
+
+**B. Estimated Age**
+
+1. The `estimated_age` field shall be optional.
+2. It may contain a numerical age where the patient's date of birth is unavailable.
+3. Where a date of birth is available, it shall serve as the sole primary reference for determining the patient's age.
+4. A separately maintained estimated age shall not be accepted as a competing age value where a date of birth is available.
+5. Whenever `estimated_age` is populated, both `estimated_age_reference_date` and `estimated_age_source` must also be populated.
+6. The `estimated_age_reference_date` field shall record the date on which the estimated age was reported or assessed.
+7. The `estimated_age_source` field shall record the source of the estimated-age information.
+8. The estimated age shall be interpreted in relation to its recorded reference date.
+9. The system shall prevent conflicting age representations.
+10. An estimated age shall never be converted into an invented date of birth.
+
+### 3.3.5 Sex Information
+
+The system shall support the recording of patient sex information where available and operationally necessary, subject to the approved controlled data standard and applicable data-minimisation requirements.
+
+1. The `sex` field shall be optional at database level.
+2. The permitted values for the `sex` field shall be defined through an approved controlled data-standard specification.
+3. Every patient record shall maintain a mandatory `sex_information_status` field.
+4. The `sex_information_status` field shall distinguish the following states:
+
+| Status | Description |
+|---|---|
+| `RECORDED` | Sex information has been provided and recorded. |
+| `UNKNOWN` | The patient or informant does not know or cannot provide the information. |
+| `NOT_COLLECTED` | Sex information was not requested or collected during registration. |
+
+5. Where the status is `RECORDED`, the `sex` field must contain a valid value from the approved controlled data standard.
+6. Where the status is `UNKNOWN` or `NOT_COLLECTED`, the `sex` field must remain empty.
+7. The system shall prevent inconsistent combinations of sex information and its corresponding status.
+8. The system shall not infer, assume or automatically populate sex information.
+9. Individual programmes may establish additional collection requirements where justified by their operational needs and data-minimisation requirements.
+
+### 3.3.6 Contact Information
+
+Patient phone numbers and email addresses shall be managed through the separate `PatientContact` entity.
+
+The PatientContact entity shall support multiple contact records for a patient where operationally necessary.
+
+The following requirements shall apply:
+
+1. **Optional contact details:** Phone numbers and email addresses shall be optional. Patient registration must not depend on the availability of contact information.
+
+2. **Separate contact records:** Contact information shall be stored as separate records associated with the relevant patient rather than as direct phone-number or email-address fields on the Patient entity.
+
+3. **Contact classification:** Each contact record shall identify its contact type, initially supporting phone numbers and email addresses.
+
+4. **Multiple contact details:** The system shall support multiple phone numbers or email addresses for a patient where operationally necessary.
+
+5. **Primary contact designation:** The system shall support the designation of a primary contact separately for each contact type, subject to the approved PatientContact integrity requirements.
+
+6. **Verification status:** The system shall distinguish between contact information that has been verified and information that remains unverified.
+
+7. **Information source:** The source of contact information shall be recorded where required by the approved contact-information specification.
+
+8. **Privacy and access control:** Contact information shall only be accessible to authorised users with a legitimate operational need.
+
+9. **Auditability:** Access, modification and disclosure of contact information shall be subject to appropriate audit requirements.
+
+10. **Ownership and access consistency:** Every patient contact record shall remain associated with its patient and subject to the owning organisation's applicable access restrictions.
+
+### 3.3.7 Organisation Ownership
+
+1. **Explicit ownership:** Every patient record shall belong to exactly one owning healthcare organisation. The owning organisation shall be explicitly associated with the patient record through `organisation_id`.
+
+2. **Patient number uniqueness:** Each patient number shall be unique within its owning organisation. Different organisations may independently assign the same patient number without creating a system-wide conflict.
+
+3. **Ownership integrity:** The system shall maintain consistent organisation ownership across patient records and their associated data. Unauthorised changes to patient ownership shall not be permitted.
+
+4. **Facility consistency:** Where a registration facility is recorded, it must belong to the same organisation that owns the patient record.
+
+5. **Backend enforcement:** All patient record access and operations shall enforce organisation ownership, authorised organisational membership and applicable permissions. Frontend restrictions alone shall not be relied upon for access control.
+
+6. **Cross-organisation access:** Sharing patient information with another organisation shall not automatically change patient ownership. Such access must follow the approved cross-organisation patient information-sharing process and remain subject to appropriate authorisation and auditing.
+
+7. **Associated records:** Patient-related contact, address and other associated records shall remain subject to the ownership and access requirements of their associated patient record.
+
+### 3.3.8 Patient Status
+
+The Patient entity shall maintain a controlled lifecycle status representing the current state of the patient record.
+
+The approved patient lifecycle status values are:
+
+| Status | Description |
+|---|---|
+| Active | Patient record is currently active. |
+| Inactive | Patient record is not currently active. |
+| Under Review | Patient record is undergoing an authorised review. |
+| Archived | Patient record has entered an approved archival state. |
+
+**Access Restriction**
+
+Access restrictions shall be managed separately from patient record lifecycle status. An authorised restriction may be applied to a patient record without changing its underlying lifecycle status.
+
+#### Patient Status Transition Rules
+
+The Patient Module shall enforce controlled transitions between patient lifecycle statuses as follows:
+
+| Current Status | Permitted Next Status |
+|---|---|
+| Active | Inactive, Under Review, Archived |
+| Inactive | Active, Under Review, Archived |
+| Under Review | Active, Inactive, Archived |
+| Archived | No routine reactivation. Exceptional restoration requires authorised review. |
+
+The following rules shall govern patient status changes:
+
+1. Only authorised users with appropriate permissions may initiate patient status changes.
+2. Every status change must record the previous status and the new status.
+3. A reason or justification must be recorded for each status change.
+4. The responsible user and date and time of the change must be recorded.
+5. Archived patient records must not be routinely reactivated. Exceptional restoration requires authorised review.
+6. Patient lifecycle status must remain separate from access restrictions.
+7. Applying or removing an access restriction must not automatically change the patient's lifecycle status.
+
+All status changes must be traceable through the system's audit records.
+
+## 3.4 Patient Information Integrity and Validation Summary
+
+The following requirements consolidate the principal field-level integrity rules governing the Patient entity and its associated information.
+
+1. **Patient Identification:** Every patient record must have a unique, system-generated UUID.
+
+2. **Patient Number:** Every patient record must have a non-empty patient number, unique within its owning organisation.
+
+3. **Name Verification:** First name, middle name and last name must each maintain a mandatory, separate verification status using only `VERIFIED`, `UNVERIFIED`, `UNKNOWN` and `NOT_COLLECTED`.
+
+4. **Name and Status Consistency:** A populated name component must have `VERIFIED` or `UNVERIFIED` status. An empty name component must have `UNKNOWN` or `NOT_COLLECTED` status.
+
+5. **Date-of-Birth Accuracy:** A recorded date of birth must have a corresponding accuracy status using only `VERIFIED`, `REPORTED_UNVERIFIED` or `ESTIMATED`. An accuracy status must not exist without its corresponding date of birth.
+
+6. **Estimated Date-of-Birth Source:** An estimated date of birth must have an appropriate information source recorded.
+
+7. **Estimated-Age Consistency:** Estimated age may only be recorded where date of birth is unavailable. Whenever estimated age is recorded, its reference date and information source must also be recorded.
+
+8. **Sex Information Status:** Every patient record must have a valid `sex_information_status` using `RECORDED`, `UNKNOWN` or `NOT_COLLECTED`.
+
+9. **Sex and Status Consistency:** A `RECORDED` status requires a valid controlled sex value. `UNKNOWN` and `NOT_COLLECTED` statuses require the sex field to remain empty.
+
+10. **Contact Information:** Contact details must be maintained through the separate PatientContact entity and remain subject to the approved contact integrity and access requirements.
+
+11. **Organisation Ownership:** Every patient record must reference exactly one valid owning healthcare organisation.
+
+12. **Facility Consistency:** Where a registration facility is recorded, it must belong to the organisation that owns the patient record.
+
+13. **Lifecycle Integrity:** Patient records must use only the approved lifecycle statuses and permitted transitions. Access restrictions must remain separate from lifecycle status.
+
+14. **Audit Integrity:** Patient identity changes, status changes and other relevant modifications must preserve appropriate audit history, including the responsible user and timestamp.
+
+15. **Backend Enforcement:** Organisation ownership, facility consistency, field validation and applicable access permissions must be enforced through appropriate backend and database controls. Frontend restrictions alone must not be treated as sufficient security controls.
+
+These requirements shall guide the detailed database entity design and subsequent technical specification. Any implementation-specific mechanisms shall remain subject to the relevant technical design, review and formal approval processes.
+
+**Section Review and Approval Status:**
+
+- Section: 3
+- Deliverable: 1.2
+- Title: Patient Information and Field Specification
+- Status: Draft for Review
+- Approval Status: Pending Formal Approval
+- Implementation Status: Not Authorised
+- Migration Status: Not Authorised
